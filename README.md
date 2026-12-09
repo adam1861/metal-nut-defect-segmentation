@@ -2,7 +2,7 @@
 
 **An end-to-end computer vision project: from annotated images to an interactive inspection app.**
 
-[![CI](https://github.com/adam1861/metal_quality_control/actions/workflows/ci.yml/badge.svg)](https://github.com/adam1861/metal_quality_control/actions/workflows/ci.yml)
+[![CI](https://github.com/adam1861/metal-nut-defect-segmentation/actions/workflows/ci.yml/badge.svg)](https://github.com/adam1861/metal-nut-defect-segmentation/actions/workflows/ci.yml)
 [![Code: MIT](https://img.shields.io/badge/code-MIT-b9ed7b)](LICENSE)
 ![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB)
 ![PyTorch](https://img.shields.io/badge/ML-PyTorch-EE4C2C)
@@ -96,8 +96,8 @@ defects and must not be interpreted as a production safety decision.
 Requires Python 3.12 and Node.js 22 (or use Docker).
 
 ```bash
-git clone https://github.com/adam1861/metal_quality_control.git
-cd metal_quality_control
+git clone https://github.com/adam1861/metal-nut-defect-segmentation.git
+cd metal-nut-defect-segmentation
 python -m venv .venv
 source .venv/bin/activate
 # Windows PowerShell: .venv\Scripts\Activate.ps1

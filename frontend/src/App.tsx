@@ -25,7 +25,7 @@ export interface PredictionResult {
   image?: { width: number; height: number };
   [key: string]: unknown;
 }
-const REPO = "https://github.com/adam1861/metal_quality_control";
+const REPO = "https://github.com/adam1861/metal-nut-defect-segmentation";
 const BASE = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
 const examples = [
   { file: "color", label: "Color anomaly", id: "color_000.png" },
