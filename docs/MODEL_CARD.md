@@ -43,7 +43,10 @@ by physical part, acquisition session or camera.
 
 Source: [`metal_nut_test_metrics_colorscratch.json`](../metrics/metal_nut_test_metrics_colorscratch.json).
 These are historical saved results, not a newly retrained model or independent
-external validation. The checkpoint hash is recorded in `models/checkpoint.json`.
+external validation. On 2026-12-09, a CPU reevaluation of the included checkpoint
+on the existing 16 test images reproduced the historical all-pixel confusion
+matrix exactly. See [verification with environment and hashes](../metrics/reproduced_test_cpu.json).
+Nut-only metrics were not rerun. The checkpoint hash is recorded in `models/checkpoint.json`.
 
 | Metric (all pixels; defects exclude background) | Value |
 | --- | ---: |

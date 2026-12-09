@@ -64,7 +64,8 @@ are redistributed into train/validation/test. The recorded local split contains
 not used as the headline score. The “any defect pixel” image-level rule produces
 four false positives among five normal test images (TP 11 / FP 4 / FN 0 / TN 1).
 
-These are historical saved metrics. The exact historical training configuration
+A CPU reevaluation on 2026-12-09 reproduced the saved all-pixel confusion matrix
+exactly; see [checkpoint verification](metrics/reproduced_test_cpu.json). The exact historical training configuration
 is not fully recorded, and the small test set does not establish production
 reliability. The [model card](docs/MODEL_CARD.md) explains the protocol,
 limitations and next experiments. Metrics from older multiclass experiments or
