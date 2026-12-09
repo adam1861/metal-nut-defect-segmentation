@@ -1,11 +1,15 @@
+# MetalScope interface
 
-  # Industrial AI Inspection Interface
+React + Vite + Lucide. See the root [README](../README.md) for the complete app.
 
-  This is a code bundle for Industrial AI Inspection Interface. The original project is available at https://www.figma.com/design/GTwwfXflYietL5XLODdGtU/Industrial-AI-Inspection-Interface.
+```bash
+npm ci
+npm run dev
+```
 
-  ## Running the code
+Vite runs on port 3000 and proxies `/predict`, `/health` and `/examples` to the
+local FastAPI server on port 8000. `npm run build` writes `build/`, which FastAPI
+serves in Docker. `VITE_API_URL` optionally overrides the API origin at build time.
 
-  Run `npm i` to install the dependencies.
-
-  Run `npm run dev` to start the development server.
-  
+The interface supports sample selection, upload validation, prediction overlays,
+class masks, coverage metrics and a downloadable JSON inspection report.

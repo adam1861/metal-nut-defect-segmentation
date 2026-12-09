@@ -1,0 +1,17 @@
+{
+  "file": "best_unet_metalnut_colorscratch.pth",
+  "sha256": "c20f697b363ab18eeeb5b501ba715785ae65436e3b5110e10b5d7e04e5a28e44",
+  "bytes": 31461318,
+  "classes": {
+    "0": "background",
+    "1": "color",
+    "2": "scratch"
+  },
+  "input_size": [
+    256,
+    256
+  ],
+  "architecture": "UNet(base_channels=32)",
+  "training_config_verified": false,
+  "historical_metrics": "metrics/metal_nut_test_metrics_colorscratch.json"
+}

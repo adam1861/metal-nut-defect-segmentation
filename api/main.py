@@ -1,12 +1,18 @@
 from __future__ import annotations
 
 import io
+import os
+import threading
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 import numpy as np
 import torch
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
+from starlette.concurrency import run_in_threadpool
 from PIL import Image
 
 from training.inference import (
@@ -20,42 +26,45 @@ from training.inference import (
 )
 
 IMAGE_SIZE = (256, 256)
-WEIGHTS_PATH = Path("models/best_unet_metalnut_colorscratch.pth")
+ROOT = Path(__file__).resolve().parents[1]
+WEIGHTS_PATH = Path(os.getenv("WEIGHTS_PATH", str(ROOT / "models/best_unet_metalnut_colorscratch.pth")))
+MAX_UPLOAD_BYTES = 8 * 1024 * 1024
+MAX_IMAGE_PIXELS = 1_000_000
+# A single inference at a time bounds memory on free CPU hosting.
+INFERENCE_LOCK = threading.Lock()
+torch.set_num_threads(int(os.getenv("TORCH_NUM_THREADS", "1")))
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 REJECT_THRESHOLD_ON_NUT = 0.30
 
-app = FastAPI(title="Metal Nut Defect Detection API", version="1.0.0")
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
 model = None
 
-@app.on_event("startup")
-async def load_model_at_startup():
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
     global model
-    try:
-        model = load_model(WEIGHTS_PATH, DEVICE, num_classes=len(CLASS_ID_TO_NAME))
-        print(f"Model loaded from {WEIGHTS_PATH} on {DEVICE}")
-    except FileNotFoundError:
-        model = None
-        print(
-            f"Warning: weights not found at {WEIGHTS_PATH}. "
-            "Train the model and place the weights to enable predictions."
-        )
+    model = load_model(WEIGHTS_PATH, DEVICE, num_classes=len(CLASS_ID_TO_NAME))
+    yield
+    model = None
+
+
+app = FastAPI(title="MetalScope — Defect Segmentation", version="2.0.0", lifespan=lifespan)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=os.getenv("ALLOWED_ORIGINS", "http://localhost:3000,http://localhost:5500").split(","),
+    allow_credentials=False,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
+)
 
 
 @app.get("/health")
 async def health():
+    if model is None:
+        raise HTTPException(status_code=503, detail="Model unavailable")
     return {
-        "status": "ok",
+        "status": "ok" if model is not None else "unavailable",
         "model_loaded": model is not None,
         "device": str(DEVICE),
-        "weights_path": str(WEIGHTS_PATH),
         "class_id_to_name": CLASS_ID_TO_NAME,
     }
 
@@ -65,11 +74,29 @@ async def predict(image: UploadFile = File(...)):
     if model is None:
         raise HTTPException(status_code=503, detail="Model not loaded. Train and save weights first.")
 
+    content = await image.read(MAX_UPLOAD_BYTES + 1)
+    if len(content) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail="Image must be 8 MB or smaller.")
     try:
-        content = await image.read()
-        pil_image = Image.open(io.BytesIO(content)).convert("RGB")
-    except Exception as exc:  # pragma: no cover - defensive parsing
-        raise HTTPException(status_code=400, detail=f"Could not read image: {exc}") from exc
+        with Image.open(io.BytesIO(content)) as source:
+            if source.format not in {"PNG", "JPEG", "WEBP"}:
+                raise HTTPException(status_code=415, detail="Use a PNG, JPEG or WebP image.")
+            if source.width * source.height > MAX_IMAGE_PIXELS:
+                raise HTTPException(status_code=413, detail="Image must contain at most 1 million pixels.")
+            pil_image = source.convert("RGB")
+    except HTTPException:
+        raise
+    except (OSError, ValueError, Image.DecompressionBombError) as exc:
+        raise HTTPException(status_code=400, detail="Could not decode the image.") from exc
+    if not INFERENCE_LOCK.acquire(blocking=False):
+        raise HTTPException(status_code=429, detail="Another inspection is running. Please try again shortly.")
+    try:
+        return await run_in_threadpool(inspect_image, pil_image)
+    finally:
+        INFERENCE_LOCK.release()
+
+
+def inspect_image(pil_image: Image.Image):
 
     mask, original_image, overlay_image, per_class_counts, defect_ratio = predict_metal_nut_defects(
         model=model,
@@ -131,3 +158,13 @@ async def predict(image: UploadFile = File(...)):
         response["dominant_defect"] = "none"
         response["dominant_defect_ratio"] = 0.0
     return response
+
+
+app.mount("/examples", StaticFiles(directory=ROOT / "demo/examples"), name="examples")
+FRONTEND_DIR = ROOT / "frontend/build"
+if FRONTEND_DIR.is_dir():
+    app.mount("/assets", StaticFiles(directory=FRONTEND_DIR / "assets"), name="assets")
+
+    @app.get("/", include_in_schema=False)
+    async def frontend():
+        return FileResponse(FRONTEND_DIR / "index.html")

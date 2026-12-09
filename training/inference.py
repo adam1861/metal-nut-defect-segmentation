@@ -260,7 +260,7 @@ def load_model(weights_path: Path, device: torch.device, num_classes: int = 3) -
     model = UNet(in_channels=3, num_classes=num_classes, base_channels=32)
     if not weights_path.exists():
         raise FileNotFoundError(f"Model weights not found at {weights_path}")
-    state_dict = torch.load(weights_path, map_location=device)
+    state_dict = torch.load(weights_path, map_location=device, weights_only=True)
     model.load_state_dict(state_dict)
     model.to(device)
     model.eval()
@@ -304,13 +304,13 @@ def predict_metal_nut_defects(
     original_image = _load_image(image_input)
     tensor = preprocess_image(original_image, image_size=image_size, normalize=True).unsqueeze(0).to(device)
 
-    with torch.no_grad():
+    with torch.inference_mode():
         logits = model(tensor)
         preds = torch.argmax(logits, dim=1).squeeze(0).cpu().numpy().astype(np.uint8)
 
     # Resize mask back to original image size for visualization/stats.
     resized_mask = np.array(
-        Image.fromarray(preds, mode="L").resize(original_image.size, resample=Image.NEAREST),
+        Image.fromarray(preds).resize(original_image.size, resample=Image.NEAREST),
         dtype=np.uint8,
     )
 
@@ -332,7 +332,7 @@ def predict_metal_nut_defects(
             continue
         overlay_layer[resized_mask == cls_id] = (*color, 120)
     overlay_image = Image.alpha_composite(
-        original_image.convert("RGBA"), Image.fromarray(overlay_layer, mode="RGBA")
+        original_image.convert("RGBA"), Image.fromarray(overlay_layer)
     )
 
     return resized_mask, original_image, overlay_image, per_class_pixel_counts, defect_ratio

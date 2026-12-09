@@ -1,3 +1,5 @@
+> Historical implementation notes. The current interface, deployment and result interpretation are documented in [README.md](README.md) and the [model card](docs/MODEL_CARD.md). This file may describe earlier iterations.
+
 # Metal Quality Control — Technical Overview (Languages + Model)
 
 This document explains:

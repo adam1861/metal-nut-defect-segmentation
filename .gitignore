@@ -20,3 +20,16 @@ node_modules/
 # Editors
 .vscode/
 .idea/
+
+# Local datasets and experiments (download from the original provider)
+data/raw/
+data/processed/
+metal_nut/
+models/*multiclass*.pth
+.env.*
+!.env.example
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.log

@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "If you use this project, please cite it and the original MVTec AD dataset."
+title: "MetalScope: Supervised Metal Nut Defect Segmentation"
+authors:
+  - family-names: Lachkar
+    given-names: Adam
+repository-code: "https://github.com/adam1861/metal_quality_control"
+license: MIT
+version: 1.0.0
