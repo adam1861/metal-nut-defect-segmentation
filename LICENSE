@@ -20,8 +20,3 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-Scope: this license covers original project code and documentation. Third-party
-dataset images, annotations, fonts and dependencies retain their own licenses.
-The trained checkpoint is provided for non-commercial research use; no claim
-is made that the MIT code license grants rights to its training data.
-See NOTICE.md for the dataset attribution and license.
